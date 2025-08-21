@@ -1,0 +1,22 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "frontend"
+		},
+		{
+			"path": "backend"
+		}
+	],
+	"settings": {
+		"typescript.tsdk": "frontend/node_modules/typescript/lib",
+		"typescript.enablePromptUseWorkspaceTsdk": true,
+		"graphql-config.load.rootDir": "frontend",
+		"files.eol": "\n",
+		"rust-analyzer.linkedProjects": [
+			"backend/Cargo.toml"
+		]
+	}
+}

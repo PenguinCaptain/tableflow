@@ -1,0 +1,382 @@
+"""
+ISO-8601 calendar date (e.g. 2025-08-03)
+"""
+scalar Date
+
+"""
+ISO-8601 time without date (e.g. 18:30:00)
+"""
+scalar Time
+
+"""
+A date-time string at UTC, such as 2007-12-03T10:15:30Z,
+"""
+scalar DateTime
+
+"""
+A date-time string serialized as ISO-8601, such as 2007-12-03T10:15:30Z,
+"""
+scalar DateTimeISO
+
+"""
+RFC-3986 compliant URL
+"""
+scalar URL
+
+"""
+Geographic coordinate
+"""
+input PointInput {
+    latitude: Float
+    longitude: Float # TODO: fix yup validation issue to make it required
+}
+
+"""
+How the client wants to constrain a search
+"""
+input RestaurantFilterInput {
+    # Budget
+    minBudget: Float
+    maxBudget: Float
+    mealType: MealType
+
+    # Availability
+    dateTime: DateTimeISO # start of desired slot (UTC)
+    partySize: Int # use 11 to represent larger party (10+)
+
+    # Location
+    area: String
+    near: PointInput
+    radiusMetres: Int
+
+    # Preferences
+    cuisines: [String!]
+    specialPreferences: [SpecialPreference!]
+    smoking: SmokingPreference
+    paymentMethods: [PaymentMethod!]
+    services: [ServiceOption!]
+
+    # Sorting
+    sortBy: SortBy! = POPULARITY
+    sortOrder: SortOrder! = DESC
+}
+
+enum SortBy {
+    DISTANCE
+    POPULARITY
+    RATING
+}
+
+enum SortOrder {
+    ASC
+    DESC
+}
+
+enum MealType {
+    LUNCH
+    DINNER
+}
+enum SmokingPreference {
+    SMOKING
+    NON_SMOKING
+    ANY
+}
+enum SpecialPreference {
+    ALL_YOU_CAN_EAT
+    ALL_YOU_CAN_DRINK
+}
+enum PaymentMethod {
+    CASH
+    CREDIT_CARD
+    QR
+}
+enum ServiceOption {
+    DINE_IN
+    TAKEOUT
+    DELIVERY
+}
+enum SuggestionGroup {
+    CUISINES
+    RESTAURANTS
+    AREAS
+}
+enum SearchSuggestionKind {
+    SEARCH
+    SELECT
+}
+
+enum PriceLevel {
+    UNSPECIFIED
+    FREE
+    INEXPENSIVE
+    MODERATE
+    EXPENSIVE
+    VERY_EXPENSIVE
+}
+
+"""
+Wrapper for cursor connection metadata
+"""
+type PageInfo {
+    hasNextPage: Boolean!
+    hasPreviousPage: Boolean!
+    startCursor: String!
+    endCursor: String!
+}
+
+"""
+Range + context for restaurant pricing
+"""
+type PriceRange {
+    from: Int
+    to: Int
+    mealType: MealType
+}
+
+type Restaurant {
+    id: ID!
+    name: String!
+    description: String
+    address: String
+    area: String
+    distanceMetres: Float
+    priceLevel: PriceLevel
+    priceRange: PriceRange
+    rating: Float
+    cuisines: [String!]!
+    paymentOptions: [PaymentMethod!]!
+    services: [ServiceOption!]!
+    smoking: SmokingPreference
+    thumbnails: [URL!]!
+    commentCount: Int!
+}
+
+"""
+One time-slot on a specific date
+"""
+type TimeSlot {
+    from: DateTimeISO!
+    to: DateTimeISO!
+    availableTableCount: Int!
+}
+
+"""
+Available capacity for a given calendar day
+"""
+type Availability {
+    date: Date!
+    totalAvailableTableCount: Int!
+    timeSlots(
+        after: Time
+        before: Time
+        first: Int
+        afterCursor: String
+        minAvailable: Int = 0
+    ): TimeSlotConnection!
+}
+
+type TimeSlotEdge {
+    node: TimeSlot!
+    cursor: String!
+}
+
+type TimeSlotConnection {
+    edges: [TimeSlotEdge!]!
+    pageInfo: PageInfo!
+    totalCount: Int!
+}
+
+"""
+Paginated list of future days
+"""
+type AvailabilityEdge {
+    node: Availability!
+    cursor: String!
+}
+
+type AvailabilityConnection {
+    edges: [AvailabilityEdge!]!
+    pageInfo: PageInfo!
+    endDate: Date!
+    totalCount: Int!
+}
+
+type RestaurantEdge {
+    node: Restaurant!
+    cursor: String!
+}
+
+type RestaurantConnection {
+    edges: [RestaurantEdge!]!
+    pageInfo: PageInfo!
+    totalCount: Int!
+}
+
+type SearchSuggestion {
+    id: ID!
+    label: String!
+    value: String!
+    kind: SearchSuggestionKind!
+    group: SuggestionGroup!
+}
+
+# Auth Inputs
+
+input CreateUserInput {
+    name: String
+    email: String!
+    image: String
+    emailVerified: DateTime
+}
+
+input UpdateUserInput {
+    name: String
+    email: String
+    image: String
+    emailVerified: DateTime
+}
+
+input LinkAccountInput {
+    type: String!
+    userId: ID!
+    provider: String!
+    providerAccountId: String!
+    refreshToken: String
+    accessToken: String
+    expiresAt: Int
+    tokenType: String
+    scope: String
+    sessionState: String
+    idToken: String
+}
+
+input CreateSessionInput {
+    sessionToken: String!
+    userId: ID!
+    expires: DateTime!
+}
+
+input UpdateSessionInput {
+    expires: DateTime
+}
+
+input CreateVerificationTokenInput {
+    identifier: String!
+    token: String!
+    expires: DateTime!
+}
+
+# Auth Types
+
+type User {
+    id: ID!
+    name: String!
+    email: String!
+    image: String
+    emailVerified: DateTime
+}
+
+type Account {
+    id: ID!
+    type: String!
+    user: User!
+    provider: String!
+    providerAccountId: String!
+    refreshToken: String
+    accessToken: String
+    expiresAt: Int
+    tokenType: String
+    scope: String
+    sessionState: String
+    idToken: String
+}
+
+type Session {
+    sessionToken: String!
+    user: User!
+    expires: DateTime!
+}
+
+type VerificationToken {
+    identifier: String!
+    token: String!
+    expires: DateTime!
+}
+
+type Reservation {
+    id: ID!
+    user: User!
+    restaurant: Restaurant!
+    timeSlot: TimeSlot!
+    guestCount: Int!
+    status: ReservationStatus!
+    createdAt: DateTime!
+    updatedAt: DateTime!
+}
+
+enum ReservationStatus {
+    PENDING
+    CONFIRMED
+    CANCELLED
+}
+
+type Query {
+    # Restaurants
+    searchRestaurants(
+        filter: RestaurantFilterInput
+        keyword: String
+        after: String
+        first: Int = 20
+        before: String
+        last: Int
+    ): RestaurantConnection!
+
+    restaurant(id: ID!): Restaurant!
+
+    searchSuggestions(keyword: String, filter: RestaurantFilterInput): [SearchSuggestion!]!
+
+    availabilities(
+        restaurantId: ID!
+        from: Date = "today"
+        first: Int = 7
+        after: String
+    ): AvailabilityConnection!
+
+    # Auth
+    # Fetch a user by primary key
+    user(id: ID!): User
+
+    # Fetch a user by email (for email/password or passwordless flows)
+    userByEmail(email: String!): User
+
+    # Find the Account record for OAuth links
+    account(provider: String!, providerAccountId: String!): Account
+
+    # Given a sessionToken, return both session and its user
+    sessionByToken(sessionToken: String!): Session
+
+    # Reservations
+    reservation(id: ID!): Reservation
+    userReservations(userId: ID!): [Reservation!]!
+    restaurantReservations(restaurantId: ID!): [Reservation!]!
+}
+
+type Mutation {
+    # User CRUD
+    createUser(input: CreateUserInput!): User!
+    updateUser(id: ID!, input: UpdateUserInput!): User!
+    deleteUser(id: ID!): User
+
+    # OAuth account linking
+    createAccount(input: LinkAccountInput!): Account!
+    deleteAccount(provider: String!, providerAccountId: String!): Account
+
+    # Session management
+    createSession(input: CreateSessionInput!): Session!
+    updateSession(sessionToken: String!, input: UpdateSessionInput!): Session!
+    deleteSession(sessionToken: String!): Session!
+
+    # Passwordless / email verification tokens
+    createVerificationToken(input: CreateVerificationTokenInput!): VerificationToken!
+    consumeVerificationToken(identifier: String!, token: String!): VerificationToken!
+}

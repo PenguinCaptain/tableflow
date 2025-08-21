@@ -1,0 +1,10 @@
+# App-specific configuration (not secrets). Defaults can be overridden by env.
+# Secrets like DATABASE_URL or INTERNAL_AUTH_SECRET are in .env
+
+host = "127.0.0.1"
+port = 3001
+log_level = "info"
+
+# Must be enabled in production
+# Enable this only if the connection is sure to be https only
+internal_auth_enabled = true
